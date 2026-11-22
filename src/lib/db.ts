@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { cache } from "react";
 import { initialCategories } from "./data";
 import { Product, Category, Order, User } from "@/types";
 
@@ -285,8 +286,13 @@ export async function getOrderByOrderNumber(orderNumber: string): Promise<Order 
   const useDb = await checkPostgres();
   if (useDb) {
     try {
-      const order = await prisma.order.findUnique({
-        where: { orderNumber },
+      const order = await prisma.order.findFirst({
+        where: {
+          OR: [
+            { orderNumber },
+            { payment: { is: { paystackId: orderNumber } } },
+          ],
+        },
         include: { items: true, payment: true },
       });
       if (order) {
@@ -305,7 +311,7 @@ export async function getOrderByOrderNumber(orderNumber: string): Promise<Order 
       // fallback
     }
   }
-  return memoryStore.orders.find((o) => o.orderNumber === orderNumber) || null;
+  return memoryStore.orders.find((o) => o.orderNumber === orderNumber || o.payment?.paystackId === orderNumber) || null;
 }
 
 export async function getOrderById(id: string): Promise<Order | null> {
@@ -415,9 +421,8 @@ export async function updateOrderPaymentSuccess({
         data: {
           status: "PAID",
           paymentStatus: "SUCCESS",
-          // Use Paystack's verified transaction ID as the customer-facing order number.
-          // Keep the internal Order.id unchanged so OrderItem relations remain valid.
-          ...(paystackId ? { orderNumber: paystackId } : {}),
+          // Keep the ORD order number stable; it is derived from the Paystack reference.
+          // Store Paystack's numeric transaction ID separately in the Payment record.
           payment: {
             upsert: {
               create: {
@@ -468,7 +473,6 @@ export async function updateOrderPaymentSuccess({
   // Memory update
   order.status = "PAID";
   order.paymentStatus = "SUCCESS";
-  if (paystackId) order.orderNumber = paystackId;
   order.payment = {
     id: `pay-${Date.now()}`,
     orderId: order.id,
@@ -590,3 +594,12 @@ export async function deleteProduct(id: string): Promise<boolean> {
 
   throw new Error("PostgreSQL is unavailable. Product was not deleted.");
 }
+
+
+// Share homepage product and settings reads between server components during one render.
+export const getHomepageProducts = cache(async () => getProducts({ giftSets: false }));
+
+export const getSiteSettingsMap = cache(async () => {
+  const rows = await prisma.siteSetting.findMany({ select: { key: true, value: true } });
+  return new Map(rows.map((row) => [row.key, row.value] as const));
+});

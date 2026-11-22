@@ -18,8 +18,8 @@ export default function Footer() {
       .then((data) => {
         if (data?.settings?.footerDescription) setFooterDescription(data.settings.footerDescription);
         if (data?.settings?.brandName) setBrandName(data.settings.brandName);
-        if (typeof data?.settings?.logoUrl === "string" && data.settings.logoUrl.trim()) setLogoUrl(data.settings.logoUrl.trim());
-        else setLogoUrl("/images/aura-aether-logo.png");
+        const configuredLogo = typeof data?.settings?.logoUrl === "string" ? data.settings.logoUrl.trim() : "";
+        setLogoUrl(configuredLogo || "/images/aura-aether-logo.png");
       })
       .catch(() => undefined);
   }, []);
@@ -34,7 +34,7 @@ export default function Footer() {
       <div className="mx-auto">
         <div className="flex justify-center pb-12 sm:pb-16 lg:pb-20">
           <Link href="/" aria-label={brandName} className="inline-flex items-center transition-opacity hover:opacity-80">
-            {logoUrl ? <Image src={logoUrl} alt={`${brandName} logo`} width={300} height={186} className="h-20 w-auto max-w-[280px] object-contain" onError={() => setLogoUrl("/images/aura-aether-logo.png")} /> : <span className="whitespace-nowrap font-serif-luxury text-2xl font-semibold tracking-[0.12em] text-white">AURA &amp; AETHER</span>}
+            <Image src={logoUrl} alt={`${brandName} logo`} width={300} height={186} className="h-20 w-auto max-w-[280px] object-contain" onError={() => setLogoUrl("/images/aura-aether-logo.png")} />
           </Link>
         </div>
 
@@ -62,7 +62,8 @@ export default function Footer() {
             <h4 className="mb-5 text-xs font-bold uppercase tracking-[0.18em] text-white">Customer Care</h4>
             <ul className="space-y-3 text-xs leading-relaxed text-white/80">
               <li><Link href="/account" className="transition-colors hover:text-white">My Account</Link></li>
-              <li><Link href="/account/orders" className="transition-colors hover:text-white">Order Tracking</Link></li>
+              <li><Link href="/track-order" className="transition-colors hover:text-white">Track an Order</Link></li>
+              <li><Link href="/account/orders" className="transition-colors hover:text-white">My Order History</Link></li>
               <li><Link href="/contact" className="transition-colors hover:text-white">Contact Boutique</Link></li>
               <li><Link href="/contact#faq" className="transition-colors hover:text-white">Fragrance Consultation FAQ</Link></li>
             </ul>

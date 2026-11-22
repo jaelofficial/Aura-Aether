@@ -113,17 +113,21 @@ export async function POST(req: Request) {
       .filter((range) => range.label && Number.isFinite(range.fee) && range.fee >= 0);
     const selectedDeliveryRange = configuredRanges.find((range) => range.label === String(deliveryRange || "").trim());
     const freeDeliveryPromo = deliverySettings.deliveryFreePromo === "true";
-    if (!freeDeliveryPromo && !selectedDeliveryRange) {
+    if (!freeDeliveryPromo && configuredRanges.length > 0 && !selectedDeliveryRange) {
       return NextResponse.json({ error: "Please select a valid delivery range. Refresh checkout and try again." }, { status: 400 });
     }
-    const deliveryFee = freeDeliveryPromo ? 0 : selectedDeliveryRange!.fee;
+    // If the store has not configured delivery pricing, allow the customer to pay
+    // for the items now and confirm any applicable delivery fee with them separately.
+    const deliveryFee = freeDeliveryPromo ? 0 : selectedDeliveryRange?.fee ?? 0;
     const finalTotal = calculatedSubtotal + deliveryFee;
 
     // 4. Generate unique transaction reference & human-readable order number
     const timestamp = Date.now();
     const randomHex = Math.floor(Math.random() * 0xfffff).toString(16);
     const paymentReference = `AA-${timestamp}-${randomHex}`.toUpperCase();
-    const orderNumber = `ORD-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
+    // Derive the order number from the same unique suffix as the Paystack reference.
+    // Example: AA-1793714125037-1A773 -> ORD-1793714125037-1A773
+    const orderNumber = `ORD-${paymentReference.slice(3)}`;
 
     // 5. Create PENDING Order in Database
     const order = await createOrder({
@@ -134,7 +138,14 @@ export async function POST(req: Request) {
       customerPhone: customerPhone.trim(),
       deliveryAddress: deliveryAddress.trim(),
       city: city.trim(),
-      notes: [notes?.trim(), `Delivery range selected: ${freeDeliveryPromo ? "Free delivery promotion" : selectedDeliveryRange!.label}`].filter(Boolean).join("\n") || null,
+      notes: [
+        notes?.trim(),
+        freeDeliveryPromo
+          ? "Delivery: free delivery promotion"
+          : selectedDeliveryRange
+            ? `Delivery range selected: ${selectedDeliveryRange.label}`
+            : "Delivery range not configured at checkout; delivery fee to be confirmed with customer",
+      ].filter(Boolean).join("\n") || null,
       subtotal: calculatedSubtotal,
       deliveryFee,
       totalAmount: finalTotal,

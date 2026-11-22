@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifyToken } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { DEFAULT_CLIENT_NOTES } from "@/lib/site-content";
 
 const DEFAULTS: Record<string, string> = {
   // Brand identity and global styling
@@ -20,8 +21,21 @@ const DEFAULTS: Record<string, string> = {
   heroImageUrl2: "/images/hero/desert-amber.jpeg",
   heroImageUrl3: "/images/hero/emerald-noir.jpeg",
   heroImageUrl4: "/images/hero/city-sillage.jpeg",
+  heroImageUrl5: "/images/hero/cassis-sauvage.jpeg",
+  heroImageUrl6: "/images/hero/orange-amere.jpeg",
 
- 
+  homeBestsellerImage1: "/images/bestsellers/foret.jpeg",
+  homeBestsellerImage2: "/images/bestsellers/ambre-boise.jpeg",
+  homeBestsellerImage3: "/images/bestsellers/noir-ambre.jpeg",
+  homeStepImage1: "/images/how-to-order/step-01.jpeg",
+  homeStepImage2: "/images/how-to-order/step-02.jpeg",
+  homeStepImage3: "/images/how-to-order/step-03.jpeg",
+  homeStepImage4: "/images/how-to-order/step-04.jpeg",
+  homeNotesImage1: "/images/hero/orange-amere.jpeg",
+  homeNotesImage2: "/images/botanical-edit/bleue-rivage.jpeg",
+  homeNotesImage3: "/images/hero/cassis-sauvage.jpeg",
+  homeNotesImage4: "/images/botanical-edit/esencia-foret.jpeg",
+
   heroCtaLabel: "Explore the collection",
   heroCtaUrl: "/shop",
   heroCtaAlignment: "center",
@@ -44,15 +58,11 @@ const DEFAULTS: Record<string, string> = {
   homeHowToOrderImage2: "/images/how-to-order/step-02.jpeg",
   homeHowToOrderImage3: "/images/how-to-order/step-03.jpeg",
   homeHowToOrderImage4: "/images/how-to-order/step-04.jpeg",
-  homeNotesImage1: "/images/hero/orange-amere.jpeg",
-  homeNotesImage2: "/images/botanical-edit/bleue-rivage.jpeg",
-  homeNotesImage3: "/images/hero/cassis-sauvage.jpeg",
-  homeNotesImage4: "/images/botanical-edit/esencia-foret.jpeg",
-  homeBestsellerImage1: "/images/bestsellers/foret.jpeg",
-  homeBestsellerImage2: "/images/bestsellers/ambre-boise.jpeg",
-  homeBestsellerImage3: "/images/bestsellers/noir-ambre.jpeg",
   // About page
   aboutTitle: "Our story",
+  aboutFounderTitle: "A fragrance house with a story",
+  aboutFounderText: "Aura & Aether was created for the moments, moods, and memories that make you who you are.",
+  clientNotes: JSON.stringify(DEFAULT_CLIENT_NOTES),
   aboutIntro: "Aura & Aether was created for the moments, moods, and memories that make you who you are.",
   aboutImageUrl: "",
   aboutStoryImage1: "/images/about-story/story-01-desktop.jpeg",
@@ -108,7 +118,7 @@ export async function GET() {
     for (const row of rows) {
       if (!Object.prototype.hasOwnProperty.call(DEFAULTS, row.key)) continue;
       if (legacyHeroPlaceholders[row.key] === row.value) continue;
-      settings[row.key] = row.key === "logoUrl" && row.value === "/images/aura-aether-logo-light.png"
+      settings[row.key] = row.key === "logoUrl" && /\/images\/aura-aether-logo(?:-light)?\.(?:png|svg)$/i.test(row.value)
         ? "/images/aura-aether-logo.png"
         : row.value;
     }

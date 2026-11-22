@@ -9,6 +9,7 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import SearchModal from "./SearchModal";
 import CartDrawer from "./CartDrawer";
+import { getClientSiteSettings } from "@/lib/site-settings-client";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -16,6 +17,7 @@ const navLinks = [
   { name: "Gift Sets", href: "/gift-sets" },
   { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
+  { name: "Track Order", href: "/track-order" },
 ];
 
 const iconClass = "h-6 w-6 shrink-0";
@@ -33,11 +35,9 @@ export default function Header() {
   const [brandName, setBrandName] = useState("Aura & Aether Parfums");
 
   useEffect(() => {
-    fetch("/api/site-settings")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.settings?.brandName) setBrandName(data.settings.brandName);
-        const colors = data?.settings || {};
+    getClientSiteSettings().then((settings) => {
+        if (settings.brandName) setBrandName(settings.brandName);
+        const colors = settings;
         if (/^#[0-9a-f]{6}$/i.test(colors.primaryColor || "")) {
           document.documentElement.style.setProperty("--primary", colors.primaryColor);
           document.documentElement.style.setProperty("--foreground", colors.primaryColor);
@@ -56,18 +56,7 @@ export default function Header() {
     <>
       <header className={`${overlaysHero ? "absolute" : "sticky"} left-0 right-0 top-0 z-40 w-full ${overlaysHero ? "bg-transparent" : "border-b border-[#EEE9E4] bg-[#FFFEFC]/95 backdrop-blur-md"}`}>
         <div className="relative flex w-full items-center justify-between px-4 py-5 sm:px-6 lg:px-[4vw] lg:py-7">
-          <Link href="/" aria-label={brandName} className="relative z-10 flex shrink-0 items-center transition-opacity hover:opacity-80">
-            <Image
-              src="/images/aura-aether-logo.png"
-              alt="Aura & Aether Parfums"
-              width={72}
-              height={72}
-              priority
-              className="h-14 w-14 object-contain sm:h-16 sm:w-16"
-            />
-          </Link>
-
-          <nav aria-label="Main navigation" className={`${pillClass} ml-3 hidden gap-6 lg:flex`}>
+          <nav aria-label="Main navigation" className={`${pillClass} hidden gap-6 lg:flex`}>
             <Link href="/" className={linkClass}>Home</Link>
             <Link href="/shop" className={`${linkClass} flex items-center gap-1.5`}>Shop</Link>
             <Link href="/gift-sets" className={linkClass}>Gifts</Link>
@@ -77,9 +66,14 @@ export default function Header() {
             </button>
           </nav>
 
+          <Link href="/" aria-label={brandName} className={`absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center whitespace-nowrap transition-opacity hover:opacity-80 ${isColorHeader ? "text-white" : "text-[var(--primary)]"}`}>
+            <Image src="/images/aura-aether-logo.png" alt="Aura & Aether Parfums" width={180} height={112} priority className="h-14 w-auto object-contain sm:h-16" />
+          </Link>
+
           <nav aria-label="Account and shopping" className={`${pillClass} ml-auto hidden gap-5 lg:flex`}>
             <Link href="/about" className={linkClass}>Our Story</Link>
             <Link href="/contact" className={linkClass}>Contact</Link>
+            <Link href="/track-order" className={linkClass}>Track Order</Link>
             <span aria-hidden="true" className={`h-6 w-px ${isColorHeader ? "bg-white/25" : "bg-[#E6E6E6]"}`} />
             <Link href={user ? "/account" : "/login"} aria-label="Account" title={user ? `Signed in as ${user.name}` : "Sign in or register"} className={linkClass}>
               <UserIcon className="h-5 w-5" strokeWidth={1.6} />

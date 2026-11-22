@@ -4,7 +4,7 @@ import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { CheckCircle2, AlertTriangle, ArrowRight, ShoppingCart, ShieldCheck, RefreshCw, PackageSearch } from "lucide-react";
+import { CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, RefreshCw, PackageSearch } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { Order } from "@/types";
 import { formatGhs } from "@/lib/paystack";
@@ -27,8 +27,10 @@ function OrderSuccessContent() {
       (typeof window !== "undefined" ? sessionStorage.getItem("last_aura_order_ref") : null);
 
     if (!ref) {
-      setError("No transaction reference was found for this order.");
-      setIsVerifying(false);
+      queueMicrotask(() => {
+        setError("No transaction reference was found for this order.");
+        setIsVerifying(false);
+      });
       return;
     }
 
@@ -128,14 +130,12 @@ function OrderSuccessContent() {
           </h1>
 
           <p className="text-sm text-[#6B635B] font-light max-w-lg mx-auto leading-relaxed">
-            Your payment of <strong>{formatGhs(order.totalAmount)}</strong> was successfully verified.
+            Your payment of <strong>{formatGhs(order.totalAmount)}</strong> was successfully verified. Keep your order number below to track your delivery.
             We are preparing your artisanal flacons for dispatch.
           </p>
 
           <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 text-xs bg-[#FAF7F4] border border-[#EDE7DF] px-5 py-2.5 rounded-full text-[#4A443F]">
-            <span>Order #: <strong>{order.orderNumber}</strong></span>
-            <span>•</span>
-            <span>Ref: <strong>{order.paymentReference}</strong></span>
+            <span>Order ID: <strong>{order.orderNumber}</strong></span>
             <span>•</span>
             <span className="flex items-center gap-1 text-[#10B981]">
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -171,8 +171,12 @@ function OrderSuccessContent() {
                 <span>Items Subtotal:</span>
                 <span className="font-semibold text-[#1C1917]">{formatGhs(order.subtotal)}</span>
               </div>
+              <div className="flex justify-between">
+                <span>Delivery fee:</span>
+                <span className="font-semibold text-[#1C1917]">{order.deliveryFee === 0 ? "To be communicated" : formatGhs(order.deliveryFee)}</span>
+              </div>
               <p className="rounded-xl bg-[#FAF7F3] p-3 text-[11px] leading-5 text-[#6B635B]">
-                Delivery has not been charged here. We will call to confirm your location and arrange an Uber delivery; the courier cost will be discussed before dispatch.
+                We will contact you to confirm your delivery location and communicate the delivery fee before dispatch. The delivery fee is not included in the amount paid above.
               </p>
               <div className="pt-2 border-t border-[#EFE9E2] flex justify-between text-sm font-bold text-[#1C1917]">
                 <span>Total Paid:</span>
@@ -232,7 +236,7 @@ function OrderSuccessContent() {
           </Link>
 
           <Link
-            href="/track-order"
+            href={`/track-order?orderNumber=${encodeURIComponent(order.orderNumber)}`}
             className="aa-button inline-flex items-center gap-2 px-8 py-3.5 rounded-full border border-[#D5CDC4] text-xs font-bold uppercase tracking-widest text-[#4A443F] hover:bg-white transition-all"
           >
             <PackageSearch className="w-4 h-4" />
